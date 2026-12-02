@@ -51,6 +51,7 @@ namespace ATS_ImperialLogistics.Overtime
         // Excess Reputation tracking (High Resolve + Events/Caches/Orders in Overtime)
         private static readonly MethodInfo RrcGetRoundedResolveMethod = AccessTools.Method(typeof(ResolveReputationCalculator), "GetRoundedResolveFor");
         private static readonly MethodInfo RrcCalculateReputationMethod = AccessTools.Method(typeof(ResolveReputationCalculator), "CalculateReputationFor");
+        private static readonly MethodInfo RrcSavePointsToDisplayMethod = AccessTools.Method(typeof(ResolveReputationCalculator), "SavePointsToDipslay");
         private static readonly FieldInfo RepBarTooltipPositiveField = AccessTools.Field(typeof(ReputationBarTooltipTrigger), "positive");
         private static readonly FieldInfo ResultPopupDescTextField = AccessTools.Field(typeof(GameResultPopup), "descText");
         private static float _lastResolveExcessRepPerSec;
@@ -967,13 +968,7 @@ namespace ATS_ImperialLogistics.Overtime
 
         public static void TickResolveExcessReputation(ResolveReputationCalculator calculator)
         {
-            if (calculator == null || !IsExcessReputationActive() || Time.timeScale <= 0f)
-            {
-                _lastResolveExcessRepPerSec = 0f;
-                return;
-            }
-
-            if (Svc.Effects != null && Svc.Effects.IsReputationFromResolveBlocked())
+            if (calculator == null || !IsExcessReputationActive())
             {
                 _lastResolveExcessRepPerSec = 0f;
                 return;
@@ -985,7 +980,25 @@ namespace ATS_ImperialLogistics.Overtime
                 return;
             }
 
-            float dt = Mathf.Clamp(Time.deltaTime, 0f, 0.25f);
+            bool blocked = Svc.Effects != null && Svc.Effects.IsReputationFromResolveBlocked();
+            if (blocked)
+            {
+                _lastResolveExcessRepPerSec = 0f;
+                if (RrcSavePointsToDisplayMethod != null)
+                {
+                    for (int i = 0; i < races.Length; i++)
+                    {
+                        var r = races[i];
+                        if (r != null)
+                        {
+                            RrcSavePointsToDisplayMethod.Invoke(calculator, new object[] { r.Name, 0f });
+                        }
+                    }
+                }
+                return;
+            }
+
+            float dt = Time.timeScale > 0f ? Mathf.Clamp(Time.deltaTime, 0f, 0.25f) : 0f;
             float totalPerSec = 0f;
 
             for (int i = 0; i < races.Length; i++)
@@ -994,14 +1007,19 @@ namespace ATS_ImperialLogistics.Overtime
                 if (race == null) continue;
 
                 int pop = Svc.Villagers.GetRaceAmount(race.Name);
-                if (pop <= 0) continue;
-
-                int roundedResolve = (int)RrcGetRoundedResolveMethod.Invoke(calculator, new object[] { race });
-                float perSec = (float)RrcCalculateReputationMethod.Invoke(calculator, new object[] { race, (float)roundedResolve, pop, 1f });
-                if (perSec > 0f)
+                float perSec = 0f;
+                if (pop > 0)
                 {
-                    totalPerSec += perSec;
+                    int roundedResolve = (int)RrcGetRoundedResolveMethod.Invoke(calculator, new object[] { race });
+                    perSec = (float)RrcCalculateReputationMethod.Invoke(calculator, new object[] { race, (float)roundedResolve, pop, 1f });
+                    if (perSec > 0f)
+                    {
+                        totalPerSec += perSec;
+                    }
                 }
+
+                // Keep each species' Resolve tooltip "+X.XX REPUTATION per minute" live in Overtime (even while paused)
+                RrcSavePointsToDisplayMethod?.Invoke(calculator, new object[] { race.Name, perSec });
             }
 
             _lastResolveExcessRepPerSec = totalPerSec;

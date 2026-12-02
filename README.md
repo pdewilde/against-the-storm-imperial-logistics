@@ -115,7 +115,7 @@ Active development on this mod may be limited going forward, so forks, pull requ
 Official release archives are built directly from tagged source commits on GitHub-hosted runners via [GitHub Actions](https://github.com/pdewilde/against-the-storm-imperial-logistics/blob/main/.github/workflows/release.yml) with **SLSA Build Provenance Attestations** (`actions/attest-build-provenance`). You can cryptographically verify any release archive with the GitHub CLI:
 
 ```bash
-gh attestation verify pdewilde-ImperialLogistics-1.1.0.zip --owner pdewilde
+gh attestation verify pdewilde-ImperialLogistics-1.1.1.zip --owner pdewilde
 ```
 
 ---

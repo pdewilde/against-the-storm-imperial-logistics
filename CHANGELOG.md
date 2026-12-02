@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1
+- **Fix:** Species Resolve tooltips now display each species' live `+ X.XX REPUTATION per minute` rate during Imperial Overtime (including while paused) instead of showing `+ 0.00`.
+
 ## 1.1.0
 - **Overtime Smoldering City XP & Level-Ups:**
   - Grand Orders I–IV now award Difficulty-scaled **Smoldering City XP** (`+15 / +25 / +35 / +45` base, configurable) so your Citadel Level stays in sync with your Overtime Citadel Resources.
